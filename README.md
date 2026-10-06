@@ -1,293 +1,95 @@
-# Used Car Sales Analysis - Toyota Dataset
+# Used Car Market Analysis
 
-A comprehensive exploratory data analysis (EDA) of **6,738 used Toyota vehicle sales records**, examining factors that influence hybrid vehicle adoption and providing data-driven recommendations for promoting environmentally-friendly cars.
+How hybrid sales differ from petrol in 6,738 UK used Toyota listings, and how long a hybrid takes to pay back its price premium.
 
-## Executive Summary
+![Fuel type share by price band](images/fuel_mix_by_price.png)
 
-### Key Findings
+## The brief
 
-| Metric | Hybrid | Petrol | Difference |
-|--------|--------|--------|------------|
-| Average Price | £17,292 | £9,975 | +73% |
-| Average MPG | 75.3 | 58.3 | +29% |
-| Average Tax | £61 | £104 | -42% |
-| Market Share | 31% | 60% | - |
+A UK used-car dealer wants to sell more hybrid and electric cars ahead of new cars having to be zero emission from 2030. It sold no electric cars in the last year, so hybrids stand in for them. Two questions: how do hybrid sales differ from the other fuel types, and what would make hybrids more appealing.
 
-### Strategic Recommendations
+I built this as the practical case study in a data science course, then went back and added hypothesis tests, a running-cost model and depreciation fits. The brief and the dataset come from the course.
 
-1. **Target mid-range buyers**: Hybrid dominates in the £15-25k price segment
-2. **Emphasize total cost of ownership**: Lower fuel and tax costs offset higher purchase price
-3. **Introduce budget hybrid**: Aygo-equivalent hybrid could capture significant market share
-4. **Highlight value retention**: Hybrids depreciate slower than petrol vehicles
+## Findings
 
----
+6,520 listings after cleaning: petrol 60.4%, hybrid 31.0%, diesel 7.1%, other 1.6%.
 
-## Table of Contents
+| | Hybrid | Petrol |
+|---|---|---|
+| Listings | 2,020 | 3,938 |
+| Mean price | £17,292 | £9,975 |
+| Median price | £16,535 | £9,250 |
+| Mean mpg | 75.3 | 58.3 |
+| Mean road tax | £61 | £104 |
+| Mean mileage | 23,957 | 18,160 |
 
-- [Dataset Overview](#dataset-overview)
-- [Key Visualizations](#key-visualizations)
-- [Analysis Highlights](#analysis-highlights)
-- [Technical Details](#technical-details)
-- [Installation & Usage](#installation--usage)
-- [Project Structure](#project-structure)
+- Hybrids list 73% higher on average, claim 29% better mpg and pay 42% less road tax.
+- All four differences are significant on Mann-Whitney U (p < 0.001). At this sample size that is expected, the size of the gap is the useful part.
+- Hybrid share climbs with price: 4% up to £10k, 38% at £10k to £15k, 60% at £15k to £20k, 76% over £20k.
+- The cheap end is mostly Aygo. 1,768 of the 2,812 listings up to £10k are Aygos and there is no Aygo hybrid. The 117 hybrids in that band are older Yaris (89), Auris (26) and Prius (2), median registration 2014.
+- Yaris is the most listed model (2,061) but only 27% hybrid. C-HR, Auris, Corolla and RAV4 run 51% to 74% hybrid, Prius 92%.
 
----
+![Top 10 models by fuel type](images/model_mix.png)
 
-## Dataset Overview
+![Price and mpg distributions, hybrid vs petrol](images/hybrid_vs_petrol.png)
 
-The dataset contains **6,738 used Toyota vehicle sales records** with the following features:
+### Does a hybrid pay for itself?
 
-| Column | Description | Type |
-|--------|-------------|------|
-| `model` | Toyota model name | Categorical |
-| `year` | Registration year | Numeric (1998-2020) |
-| `price` | Sale price in GBP | Numeric |
-| `transmission` | Manual/Automatic/Semi-Auto/Other | Categorical |
-| `mileage` | Odometer reading | Numeric |
-| `fuelType` | Petrol/Hybrid/Diesel/Other | Categorical |
-| `tax` | Annual road tax | Numeric |
-| `mpg` | Miles per gallon | Numeric |
-| `engineSize` | Engine displacement in litres | Numeric |
+![Miles to break even, hybrid vs petrol](images/breakeven.png)
 
-**Data Quality**: After cleaning (removing 6 records with invalid engine size), 6,520 records from 2013+ were used for the main analysis.
+- On fleet averages, no. The £7,316 premium takes 251,644 miles of fuel and tax savings to recover, 21 years at 12,000 miles a year. At £2.00/l petrol it is still 188,951 miles.
+- That result is mostly model mix. Almost half the petrol listings (1,865 of 3,938) are Aygos at £7,938 on average, with no hybrid version to compare against.
+- Within the same model the premium is £1,894 to £5,153. Yaris pays back in 44,932 miles (3.7 years), Corolla in 63,744 (5.3 years), RAV4 is slowest at 106,832.
+- Same model is not the same car. The Yaris hybrids here are older (mean registration 2016.4 vs 2017.2) and have more miles (23,731 vs 18,347), so a true like-for-like Yaris premium is probably above £1,894.
+- The cost model uses manufacturer mpg and ignores resale value, insurance and servicing, so read these as a rough guide.
 
----
+### Depreciation
 
-## Key Visualizations
+Linear fit of price on mileage.
 
-### 1. Sales Distribution by Fuel Type
+- Per 10,000 miles hybrids lose £1,621, petrol £1,152, diesel £2,668.
+- Hybrids start higher (fitted zero-mile price £21,176 vs £12,068), so as a share of that they lose less: 7.7% vs 9.5%, diesel 10.0%.
+- Within model, in pounds, it is mixed. Yaris (£915 hybrid vs £1,232 petrol) and Auris (£823 vs £935) favor the hybrid, C-HR (£1,655 vs £1,446) and RAV4 (£1,994 vs £1,673) don't. Corolla is left out, the petrol fit is flat (R-squared 0.00, 74 listings).
+- Mileage only, no age term, R-squared 0.15 to 0.35 across fuel types. Treat as rough.
 
-![Sales Distribution](figures/01_sales_distribution.png)
+### Other checks
 
-Petrol vehicles dominate overall sales volume, but hybrid vehicles have captured a significant 31% market share in the used car market.
+- Hybrid share by registration year moves between 24% and 39% from 2013 to 2020 with no trend. `year` is the registration year and the brief describes the rows as cars sold over one six-month window, so this says nothing about adoption over time.
+- Hybrids are 99.8% automatic, petrol 84.6% manual (chi-square p < 0.001). Gearbox and fuel type are close to the same variable here.
 
----
+### What I'd tell the dealer
 
-### 2. Price and MPG Comparison
+- Sell running costs model by model, not fleet-wide. On these listings a Yaris hybrid pays back against a Yaris petrol in under four years at 12,000 miles a year. A blanket "hybrids save money" message doesn't survive the numbers.
+- Source more hybrids up to £10k. They are 117 of the 2,812 listings in that band, all older Yaris, Auris and Prius.
+- Track hybrid share of sales by price band. It is 31.0% overall and 4% at the bottom.
 
-![Price and MPG Comparison](figures/02_price_mpg_comparison.png)
+## How it works
 
-Hybrid vehicles command a 73% price premium (£17,292 vs £9,975) but offer 29% better fuel economy (75.3 vs 58.3 MPG).
+`Analysis.ipynb` runs top to bottom.
 
----
+- Validation: missing values, category levels and zero engine sizes checked. 6 rows with `engineSize` 0 dropped, then 212 registrations before 2013 (3.1%), leaving 6,520.
+- Tests: Shapiro-Wilk on 500-row samples rejects normality for price, mpg, tax and mileage, so hybrid vs petrol comparisons use Mann-Whitney U. Chi-square for transmission vs fuel type.
+- Cost model: fuel cost per mile is `4.546 * 1.45 / mpg` (litres per gallon times £ per litre), road tax is spread over 12,000 miles a year, break-even is `price premium / (fuel saving + tax saving per mile)`.
+- Depreciation: `scipy.stats.linregress` of price on mileage, per fuel type and per model.
+- `generate_figures.py` rebuilds the four charts above into `images/`.
 
-### 3. Break-Even Analysis: Total Cost of Ownership
-
-![Break-Even Analysis](figures/03_breakeven_analysis.png)
-
-This analysis calculates when hybrid running cost savings (fuel + tax) offset the higher purchase price:
-
-- **Fuel savings**: Hybrid costs less per mile due to better MPG
-- **Tax savings**: Hybrid vehicles average £43/year lower road tax
-- **Green zone**: Shows cumulative savings after break-even point
-
----
-
-### 4. Depreciation Analysis
-
-![Depreciation Analysis](figures/04_depreciation_analysis.png)
-
-Hybrid vehicles retain value better than petrol counterparts:
-
-| Fuel Type | Depreciation per 10k miles |
-|-----------|---------------------------|
-| Hybrid | £796 |
-| Petrol | £1,209 |
-| Diesel | £1,699 |
-
-**Key Insight**: Hybrids lose 34% less value per mile driven compared to petrol vehicles.
-
----
-
-### 5. Market Trends Over Time
-
-![Time Trends](figures/05_time_trends.png)
-
-- Hybrid market share has grown consistently from 2013-2020
-- The 2017 road tax reforms created a notable inflection point
-- Hybrid sales growth is outpacing petrol in recent years
-
----
-
-### 6. Model-Specific Analysis
-
-![Model Analysis](figures/06_model_analysis.png)
-
-**Top Sellers**: Aygo, Yaris, Auris, C-HR, RAV4
-
-**Key Insights**:
-- Aygo (top seller) has NO hybrid variant - major market opportunity
-- Premium models (C-HR, RAV4, Corolla) show >50% hybrid penetration
-- Yaris hybrid underperforms petrol version due to price sensitivity in budget segment
-
----
-
-### 7. Distribution Comparison
-
-![Distribution Comparison](figures/07_distributions.png)
-
-Distribution analysis reveals:
-- **Price**: Hybrid distribution shifted right (higher prices)
-- **MPG**: Clear separation with hybrid concentrated in 65-85 MPG range
-- **Tax**: Hybrid vehicles clustered at lower tax brackets
-- **Mileage**: Similar distributions, hybrid slightly higher average
-
----
-
-### 8. Feature Correlations
-
-![Correlation Heatmap](figures/08_correlation_heatmap.png)
-
-**Strongest correlations with hybrid status**:
-- MPG: +0.50 (strong positive)
-- Engine Size: +0.53 (strong positive)
-- Price: +0.48 (moderate positive)
-- Tax: -0.30 (moderate negative)
-
----
-
-## Analysis Highlights
-
-### Statistical Validation
-
-All claims validated using Mann-Whitney U tests at significance level α = 0.05:
-
-| Comparison | p-value | Result |
-|------------|---------|--------|
-| Price difference | < 0.001 | Statistically significant |
-| MPG difference | < 0.001 | Statistically significant |
-| Tax difference | < 0.001 | Statistically significant |
-| Mileage difference | < 0.001 | Statistically significant |
-
-### Market Segmentation
-
-| Segment | Price Range | Hybrid Share | Dominant Fuel |
-|---------|-------------|--------------|---------------|
-| Budget | < £10,000 | 8% | Petrol (91%) |
-| Mid-Low | £10,000 - £15,000 | 35% | Mixed |
-| Mid-High | £15,000 - £20,000 | 58% | Hybrid |
-| Premium | > £20,000 | 52% | Hybrid |
-
-### Business Recommendations
-
-1. **Marketing Strategy**
-   - Lead with total cost of ownership messaging, not purchase price
-   - Target high-mileage drivers who will see faster ROI
-   - Emphasize better resale value for financially-minded buyers
-
-2. **Product Strategy**
-   - Introduce budget hybrid to compete with Aygo
-   - Expand hybrid options in best-selling models
-   - Consider hybrid-only positioning for premium models
-
-3. **Pricing Strategy**
-   - Bundle maintenance/fuel savings into financing discussions
-   - Offer trade-in premiums for hybrid vehicles
-   - Highlight tax advantages prominently
-
----
-
-## Technical Details
-
-### Libraries Used
-
-```python
-pandas>=1.3.0      # Data manipulation
-numpy>=1.21.0      # Numerical operations
-matplotlib>=3.4.0  # Visualization
-seaborn>=0.11.0    # Statistical visualization
-scipy>=1.7.0       # Statistical testing
-```
-
-### Key Assumptions
-
-| Parameter | Value | Source |
-|-----------|-------|--------|
-| Petrol price | £1.45/litre | UK average (2020) |
-| Annual mileage | 12,000 miles | UK average |
-| Ownership period | 5 years | Standard TCO calculation |
-
-### Methodology
-
-1. **Data Cleaning**: Removed records with zero engine size, filtered to 2013+ vehicles
-2. **Feature Engineering**: Created derived columns (age, is_hybrid, annual_fuel_cost, tco_5year)
-3. **Statistical Testing**: Used non-parametric tests (Mann-Whitney U) due to non-normal distributions
-4. **Depreciation Analysis**: Linear regression of price vs mileage by fuel type
-
----
-
-## Installation & Usage
-
-### Prerequisites
-
-- Python 3.8+
-- Jupyter Notebook or JupyterLab
-
-### Setup
+## Run it
 
 ```bash
-# Clone the repository
-git clone https://github.com/marek-ryan/EDA-Used-car-sales-.git
-cd EDA-Used-car-sales-
-
-# Install dependencies
-pip install pandas numpy matplotlib seaborn scipy jupyter
-
-# Launch Jupyter
+git clone https://github.com/marek-ryan/used-car-market-analysis.git
+cd used-car-market-analysis
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python generate_figures.py
 jupyter notebook Analysis.ipynb
 ```
 
-### Regenerate Figures
+Tested on Python 3.13 with pandas 3.0.
 
-```bash
-python generate_figures.py
-```
+## Data
 
----
+`toyota.csv`, 6,738 used Toyota listings with model, registration year, price (GBP), transmission, mileage, fuel type, road tax, manufacturer mpg and engine size. Registrations run 1998 to 2020.
 
-## Project Structure
+## Stack
 
-```
-EDA-Used-car-sales-/
-│
-├── Analysis.ipynb           # Main Jupyter notebook with full analysis
-├── toyota.csv               # Dataset (6,738 vehicle records)
-├── generate_figures.py      # Script to regenerate visualizations
-├── README.md                # This documentation file
-│
-├── figures/                 # Generated visualization images
-│   ├── 01_sales_distribution.png
-│   ├── 02_price_mpg_comparison.png
-│   ├── 03_breakeven_analysis.png
-│   ├── 04_depreciation_analysis.png
-│   ├── 05_time_trends.png
-│   ├── 06_model_analysis.png
-│   ├── 07_distributions.png
-│   └── 08_correlation_heatmap.png
-│
-└── Used Car Sales Assignment.pdf  # Original assignment brief
-```
-
----
-
-## Key Conclusions
-
-1. **Hybrid vehicles are financially viable** for buyers who drive more than average or plan long-term ownership
-
-2. **The budget segment presents a gap** - introducing an affordable hybrid could significantly increase market share
-
-3. **Hybrid adoption is growing** - trends show increasing market share year-over-year, especially post-2017
-
-4. **Premium buyers prefer hybrid** - in segments above £15k, hybrid vehicles outsell petrol
-
-5. **Hybrids retain value better** - slower depreciation partially offsets the higher purchase price
-
----
-
-## Author
-
-Analysis conducted as part of data analysis coursework.
-
-## License
-
-This project is for educational purposes. Dataset sourced from public used car listings.
+Python, pandas, NumPy, SciPy, matplotlib, seaborn, Jupyter.
