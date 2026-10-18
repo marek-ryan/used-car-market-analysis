@@ -1,12 +1,12 @@
 # Used Car Market Analysis
 
-How hybrid sales differ from petrol in 6,738 UK used Toyota listings, and how long a hybrid takes to pay back its price premium.
+How hybrid sales differ from petrol across 6,738 UK used Toyota listings, and how long a hybrid takes to pay back its price premium. At 12,000 miles a year that takes 21 years on fleet averages, but 3.7 years for a Yaris hybrid against a Yaris petrol.
 
 ![Fuel type share by price band](images/fuel_mix_by_price.png)
 
 ## The brief
 
-A UK used-car dealer wants to sell more hybrid and electric cars ahead of new cars having to be zero emission from 2030. It sold no electric cars in the last year, so hybrids stand in for them. Two questions: how do hybrid sales differ from the other fuel types, and what would make hybrids more appealing.
+A UK used-car dealer wants to sell more hybrid and electric cars ahead of new cars having to be zero emission from 2030. It sold no electric cars in the last year, so hybrids stand in for them. The brief asks two questions: how hybrid sales differ from the other fuel types, and what would make hybrids more appealing.
 
 I built this as the practical case study in a data science course, then went back and added hypothesis tests, a running-cost model and depreciation fits. The brief and the dataset come from the course.
 
@@ -24,9 +24,9 @@ I built this as the practical case study in a data science course, then went bac
 | Mean mileage | 23,957 | 18,160 |
 
 - Hybrids list 73% higher on average, claim 29% better mpg and pay 42% less road tax.
-- All four differences are significant on Mann-Whitney U (p < 0.001). At this sample size that is expected, the size of the gap is the useful part.
+- All four differences are significant on Mann-Whitney U (p < 0.001). At this sample size that is expected, so the size of the gap is the useful part.
 - Hybrid share climbs with price: 4% up to £10k, 38% at £10k to £15k, 60% at £15k to £20k, 76% over £20k.
-- The cheap end is mostly Aygo. 1,768 of the 2,812 listings up to £10k are Aygos and there is no Aygo hybrid. The 117 hybrids in that band are older Yaris (89), Auris (26) and Prius (2), median registration 2014.
+- The cheap end is mostly Aygo, which has no hybrid version: 1,768 of the 2,812 listings up to £10k are Aygos. The 117 hybrids in that band are older Yaris (89), Auris (26) and Prius (2), median registration 2014.
 - Yaris is the most listed model (2,061) but only 27% hybrid. C-HR, Auris, Corolla and RAV4 run 51% to 74% hybrid, Prius 92%.
 
 ![Top 10 models by fuel type](images/model_mix.png)
@@ -39,7 +39,7 @@ I built this as the practical case study in a data science course, then went bac
 
 - On fleet averages, no. The £7,316 premium takes 251,644 miles of fuel and tax savings to recover, 21 years at 12,000 miles a year. At £2.00/l petrol it is still 188,951 miles.
 - That result is mostly model mix. Almost half the petrol listings (1,865 of 3,938) are Aygos at £7,938 on average, with no hybrid version to compare against.
-- Within the same model the premium is £1,894 to £5,153. Yaris pays back in 44,932 miles (3.7 years), Corolla in 63,744 (5.3 years), RAV4 is slowest at 106,832.
+- Within the same model the premium is £1,894 to £5,153. Yaris pays back in 44,932 miles (3.7 years) and Corolla in 63,744 (5.3 years), while RAV4 is slowest at 106,832.
 - Same model is not the same car. The Yaris hybrids here are older (mean registration 2016.4 vs 2017.2) and have more miles (23,731 vs 18,347), so a true like-for-like Yaris premium is probably above £1,894.
 - The cost model uses manufacturer mpg and ignores resale value, insurance and servicing, so read these as a rough guide.
 
@@ -47,10 +47,10 @@ I built this as the practical case study in a data science course, then went bac
 
 Linear fit of price on mileage.
 
-- Per 10,000 miles hybrids lose £1,621, petrol £1,152, diesel £2,668.
+- Per 10,000 miles, hybrids lose £1,621, petrol £1,152 and diesel £2,668.
 - Hybrids start higher (fitted zero-mile price £21,176 vs £12,068), so as a share of that they lose less: 7.7% vs 9.5%, diesel 10.0%.
-- Within model, in pounds, it is mixed. Yaris (£915 hybrid vs £1,232 petrol) and Auris (£823 vs £935) favor the hybrid, C-HR (£1,655 vs £1,446) and RAV4 (£1,994 vs £1,673) don't. Corolla is left out, the petrol fit is flat (R-squared 0.00, 74 listings).
-- Mileage only, no age term, R-squared 0.15 to 0.35 across fuel types. Treat as rough.
+- Within model, in pounds, it is mixed. Yaris (£915 hybrid vs £1,232 petrol) and Auris (£823 vs £935) favor the hybrid, while C-HR (£1,655 vs £1,446) and RAV4 (£1,994 vs £1,673) don't. Corolla is left out because its petrol fit is flat (R-squared 0.00, 74 listings).
+- The fits use mileage only, with no age term, and R-squared runs 0.15 to 0.35 across fuel types, so treat them as rough.
 
 ### Other checks
 
@@ -67,9 +67,9 @@ Linear fit of price on mileage.
 
 `Analysis.ipynb` runs top to bottom.
 
-- Validation: missing values, category levels and zero engine sizes checked. 6 rows with `engineSize` 0 dropped, then 212 registrations before 2013 (3.1%), leaving 6,520.
-- Tests: Shapiro-Wilk on 500-row samples rejects normality for price, mpg, tax and mileage, so hybrid vs petrol comparisons use Mann-Whitney U. Chi-square for transmission vs fuel type.
-- Cost model: fuel cost per mile is `4.546 * 1.45 / mpg` (litres per gallon times £ per litre), road tax is spread over 12,000 miles a year, break-even is `price premium / (fuel saving + tax saving per mile)`.
+- Validation: checks missing values, category levels and zero engine sizes, then drops the 6 rows with `engineSize` 0 and the 212 registrations before 2013 (3.1%), leaving 6,520.
+- Tests: Shapiro-Wilk on 500-row samples rejects normality for price, mpg, tax and mileage, so hybrid vs petrol comparisons use Mann-Whitney U. Chi-square tests transmission against fuel type.
+- Cost model: fuel cost per mile is `4.546 * 1.45 / mpg` (liters per gallon times £ per liter), road tax is spread over 12,000 miles a year and break-even is `price premium / (fuel saving + tax saving per mile)`.
 - Depreciation: `scipy.stats.linregress` of price on mileage, per fuel type and per model.
 - `generate_figures.py` rebuilds the four charts above into `images/`.
 
