@@ -8,8 +8,10 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
-from scipy.stats import gaussian_kde
+from matplotlib.ticker import MultipleLocator
+from scipy.stats import gaussian_kde, linregress
 
 YEAR_FILTER = 2013
 MIN_MPG = 10
@@ -17,6 +19,10 @@ PETROL_PRICE_PER_LITER = 1.45
 LITERS_PER_GALLON = 4.546
 ANNUAL_MILEAGE = 12000
 SHARED_MODELS = ["Yaris", "Corolla", "C-HR", "Auris", "RAV4"]
+FLEET_LABEL = "All models\n(fleet average)"
+FLEET_GAP = 0.7
+DEPRECIATION_FUELS = ["Hybrid", "Petrol", "Diesel"]
+AXIS_QUANTILE = 0.99
 
 FUEL_ORDER = ["Hybrid", "Petrol", "Diesel", "Other"]
 FUEL_COLORS = {"Hybrid": "#2a78d6", "Petrol": "#eb6834", "Diesel": "#1baf7a", "Other": "#eda100"}
@@ -188,43 +194,166 @@ def hybrid_vs_petrol(df, out):
     plt.close(fig)
 
 
-def breakeven(df, out):
+def breakeven_table(df):
     hybrid, petrol = df[df.fuelType == "Hybrid"], df[df.fuelType == "Petrol"]
-    rows = [("All models", *breakeven_miles(hybrid, petrol))]
-    for model in SHARED_MODELS:
-        rows.append((model, *breakeven_miles(hybrid[hybrid.model == model],
-                                               petrol[petrol.model == model])))
-    rows = pd.DataFrame(rows, columns=["label", "premium", "miles"])
+    groups = [(m, hybrid[hybrid.model == m], petrol[petrol.model == m]) for m in SHARED_MODELS]
+    rows = []
+    for label, h, p in groups + [(FLEET_LABEL, hybrid, petrol)]:
+        premium, miles = breakeven_miles(h, p)
+        rows.append((label, p.price.mean(), h.price.mean(), premium, miles))
+    rows = pd.DataFrame(rows, columns=["label", "petrol", "hybrid", "premium", "miles"])
+    rows["years"] = rows.miles / ANNUAL_MILEAGE
+    # Fastest payback on top, fleet average kept last.
+    models = rows.iloc[:-1].sort_values("miles")
+    return pd.concat([models, rows.iloc[-1:]], ignore_index=True)
 
-    fig, ax = plt.subplots(figsize=(10, 4.4))
-    colors = [MUTED] + [FUEL_COLORS["Hybrid"]] * len(SHARED_MODELS)
-    ax.barh(range(len(rows)), rows.miles, height=0.55, color=colors)
-    for i, r in rows.iterrows():
-        ax.text(r.miles + 3000, i,
-                f"{r.miles:,.0f} mi, {r.miles / ANNUAL_MILEAGE:.1f} yr, £{r.premium:,.0f} premium",
-                va="center", color=INK_2, fontsize=9, zorder=4,
-                bbox=dict(facecolor=SURFACE, edgecolor="none", pad=1.5))
-    five_years = 5 * ANNUAL_MILEAGE
-    ax.plot([five_years, five_years], [len(rows) - 0.4, -0.55], color=INK_2, linewidth=1, zorder=3)
-    ax.text(five_years, -0.62, "5 years at 12,000 mi/yr", ha="center", va="bottom",
-            color=INK_2, fontsize=8.5)
 
-    ax.set_yticks(range(len(rows)), ["All models\n(fleet average)"] + SHARED_MODELS)
-    ax.set_ylim(len(rows) - 0.4, -1.0)
-    ax.set_xlim(0, 360000)
-    ax.xaxis.set_major_formatter(lambda x, _: f"{x / 1000:.0f}k")
-    ax.grid(axis="x")
-    ax.set_axisbelow(True)
+def row_positions(n):
+    return np.r_[np.arange(n - 1), n - 1 + FLEET_GAP]
+
+
+def two_tone(ax, x, y, lead, rest, size=10, **kw):
+    lead = ax.text(x, y, lead, va="center", color=INK, fontsize=size, fontweight="semibold", **kw)
+    ax.annotate(rest, xy=(1, 0.5), xycoords=lead, xytext=(5, 0), textcoords="offset points",
+                va="center", color=INK_2, fontsize=size)
+
+
+def thousands(prefix=""):
+    return lambda x, _: f"{prefix}{x / 1000:.0f}k" if x else f"{prefix}0"
+
+
+def heading(fig, ax, title, sub, top=0.97):
+    x = ax.get_position().x0
+    fig.text(x, top, title, fontsize=12, fontweight="semibold", color=INK, va="top")
+    fig.text(x, top - 0.07, sub, fontsize=9.5, color=INK_2, va="top", linespacing=1.3)
+
+
+def breakeven_title(rows):
+    fastest, fleet = rows.iloc[0], rows.iloc[-1]
+    return (f"A {fastest.label} hybrid pays back its premium in {fastest.years:.1f} years. "
+            f"The fleet average says {fleet.years:.0f}.")
+
+
+def breakeven_subtitle():
+    return (f"Hybrid vs petrol of the same model, {ANNUAL_MILEAGE:,} miles a year, "
+            f"petrol at £{PETROL_PRICE_PER_LITER:.2f}/l, manufacturer mpg, resale value ignored")
+
+
+def style_rows(ax, rows, y, labels=True):
+    ax.set_ylim(y[-1] + 0.6, -0.9)
     ax.tick_params(axis="y", length=0)
     ax.spines["left"].set_visible(False)
-    ax.set_xlabel("Miles until fuel and tax savings cover the hybrid price premium")
-    same_model = rows.miles.iloc[1:]
-    ax.set_title(f"Within the same model, a hybrid pays back in {same_model.min() / 1000:.0f}k "
-                 f"to {same_model.max() / 1000:.0f}k miles", pad=28)
-    subtitle(ax, f"Hybrid vs petrol of the same model, petrol at £{PETROL_PRICE_PER_LITER:.2f}/l, "
-                 "manufacturer mpg, resale value ignored")
-    fig.tight_layout()
+    ax.grid(axis="x")
+    ax.set_axisbelow(True)
+    if labels:
+        ax.set_yticks(y, rows.label)
+        ax.get_yticklabels()[-1].set_color(MUTED)
+
+
+def payback_bars(ax, rows, y, rest):
+    colors = [FUEL_COLORS["Hybrid"]] * (len(rows) - 1) + [MUTED]
+    ax.barh(y, rows.years, height=0.56, color=colors)
+    pad = rows.years.max() * 0.015
+    for yi, r in zip(y, rows.itertuples()):
+        two_tone(ax, r.years + pad, yi, f"{r.years:.1f} years", rest(r))
+    ax.set_xlim(0, rows.years.max() * 1.72)
+    ax.set_xticks(np.arange(0, rows.years.max() + 1, 5))
+    ax.xaxis.set_major_formatter(lambda x, _: f"{x:.0f}")
+    ax.set_xlabel(f"Years at {ANNUAL_MILEAGE:,} miles a year")
+
+
+def premium_dumbbells(ax, rows, y):
+    for yi, r in zip(y, rows.itertuples()):
+        fleet = r.label == FLEET_LABEL
+        ax.plot([r.petrol, r.hybrid], [yi, yi], color=AXIS, linewidth=1.6, zorder=2)
+        ax.scatter([r.petrol, r.hybrid], [yi, yi], s=60, zorder=3,
+                   color=[FUEL_COLORS["Petrol"], FUEL_COLORS["Hybrid"]],
+                   alpha=0.55 if fleet else 1)
+        ax.text(r.hybrid + 450, yi, f"+£{r.premium:,.0f}", va="center", color=INK,
+                fontsize=10, fontweight="semibold")
+    handles = [Line2D([], [], marker="o", linestyle="", markersize=6.5,
+                      color=FUEL_COLORS[fuel], label=fuel) for fuel in ["Petrol", "Hybrid"]]
+    ax.legend(handles=handles, ncol=2, loc="lower right", bbox_to_anchor=(1.0, 1.0),
+              fontsize=9, handletextpad=0.1, columnspacing=1.0, borderaxespad=0.2,
+              labelcolor=INK_2)
+    lo, hi = rows.petrol.min(), rows.hybrid.max()
+    ax.set_xlim(lo - (hi - lo) * 0.12, hi + (hi - lo) * 0.32)
+    ax.xaxis.set_major_locator(MultipleLocator(5000))
+    ax.xaxis.set_major_formatter(thousands("£"))
+    ax.set_xlabel("Mean listed price")
+
+
+def breakeven(df, out):
+    rows = breakeven_table(df)
+    y = row_positions(len(rows))
+    fig, (left, right) = plt.subplots(1, 2, figsize=(10, 4.9), sharey=True,
+                                      gridspec_kw={"width_ratios": [1, 1.15], "wspace": 0.08})
+    fig.subplots_adjust(left=0.135, right=0.985, top=0.775, bottom=0.12)
+    premium_dumbbells(left, rows, y)
+    payback_bars(right, rows, y, lambda r: f"{r.miles:,.0f} miles")
+    style_rows(left, rows, y)
+    style_rows(right, rows, y, labels=False)
+    left.set_title("Price premium", fontsize=10.5, pad=8)
+    right.set_title("Years for fuel and tax savings to pay it back", fontsize=10.5, pad=8)
+    heading(fig, left, breakeven_title(rows), breakeven_subtitle())
     fig.savefig(out / "breakeven.png")
+    plt.close(fig)
+
+
+def depreciation_fits(df):
+    fits = {}
+    for fuel in DEPRECIATION_FUELS:
+        sub = df[df.fuelType == fuel]
+        fit = linregress(sub.mileage, sub.price)
+        fits[fuel] = dict(slope=fit.slope, intercept=fit.intercept, n=len(sub),
+                          per_10k=-fit.slope * 10000,
+                          share=-fit.slope * 10000 / fit.intercept * 100)
+    return fits
+
+
+def depreciation(df, out):
+    fits = depreciation_fits(df)
+    sub = df[df.fuelType.isin(DEPRECIATION_FUELS)]
+    xmax = sub.mileage.quantile(AXIS_QUANTILE)
+    ymax = sub.price.quantile(AXIS_QUANTILE)
+    grid = np.linspace(0, xmax, 50)
+
+    fig, axes = plt.subplots(1, 3, figsize=(10, 4.3), sharex=True, sharey=True,
+                             gridspec_kw={"wspace": 0.08})
+    fig.subplots_adjust(left=0.075, right=0.985, top=0.71, bottom=0.14)
+    for ax, fuel in zip(axes, DEPRECIATION_FUELS):
+        f, rows = fits[fuel], df[df.fuelType == fuel]
+        # Fewer points get more opacity so the small diesel cloud stays visible.
+        alpha = np.clip(300 / len(rows), 0.12, 0.4)
+        ax.scatter(rows.mileage, rows.price, s=5, color=FUEL_COLORS[fuel], alpha=alpha,
+                   linewidth=0, rasterized=True)
+        ax.plot(grid, f["intercept"] + f["slope"] * grid, color=INK, linewidth=1.8)
+        lines = [(f"Loses £{f['per_10k']:,.0f} per 10,000 miles", INK, "semibold"),
+                 (f"{f['share']:.1f}% of its £{f['intercept']:,.0f} zero-mile price", INK_2, "normal"),
+                 (f"n = {f['n']:,}", INK_2, "normal")]
+        for i, (text, color, weight) in enumerate(lines):
+            ax.annotate(text, xy=(0.97, 0.96), xycoords="axes fraction", xytext=(0, -13 * i),
+                        textcoords="offset points", ha="right", va="top", color=color,
+                        fontsize=9, fontweight=weight,
+                        bbox=dict(facecolor=SURFACE, edgecolor="none", alpha=0.85, pad=1))
+        ax.set_title(fuel, fontsize=10.5, color=FUEL_COLORS[fuel], pad=6)
+        ax.grid(True)
+        ax.set_axisbelow(True)
+    axes[1].set_xlabel("Mileage")
+    axes[0].set_xlim(0, xmax)
+    axes[0].set_ylim(0, ymax)
+    axes[0].xaxis.set_major_formatter(thousands())
+    axes[0].yaxis.set_major_formatter(thousands("£"))
+    axes[0].set_ylabel("Listed price")
+
+    h, p = fits["Hybrid"], fits["Petrol"]
+    heading(fig, axes[0],
+            f"Hybrids lose more pounds per mile than petrol but a smaller share of their price "
+            f"({h['share']:.1f}% vs {p['share']:.1f}%)",
+            "Listed price against mileage with a straight-line fit per fuel type. Diesel loses "
+            "most on both counts.\nLines are fit on every listing. Axes stop at the "
+            f"{AXIS_QUANTILE * 100:.0f}th percentile of mileage and price.")
+    fig.savefig(out / "depreciation.png")
     plt.close(fig)
 
 
@@ -237,6 +366,7 @@ def main():
     model_mix(df, out)
     hybrid_vs_petrol(df, out)
     breakeven(df, out)
+    depreciation(df, out)
 
 
 if __name__ == "__main__":
