@@ -12,6 +12,7 @@ from matplotlib.patches import Patch
 from scipy.stats import gaussian_kde
 
 YEAR_FILTER = 2013
+MIN_MPG = 10
 PETROL_PRICE_PER_LITER = 1.45
 LITERS_PER_GALLON = 4.546
 ANNUAL_MILEAGE = 12000
@@ -55,6 +56,7 @@ def load(path):
     df = pd.read_csv(path)
     df["model"] = df["model"].str.strip()
     df = df[df.engineSize > 0]
+    df = df[df.mpg >= MIN_MPG]
     return df[df.year >= YEAR_FILTER].copy()
 
 
@@ -107,7 +109,9 @@ def fuel_mix_by_price(df, out):
     ax.set_xticks([0, 25, 50, 75, 100], ["0%", "25%", "50%", "75%", "100%"])
     ax.tick_params(axis="y", length=0)
     ax.spines["left"].set_visible(False)
-    ax.set_title("Hybrids are 4% of listings up to £10k and 76% over £20k", pad=28)
+    hybrid = shares["Hybrid"]
+    ax.set_title(f"Hybrids are {hybrid.iloc[0]:.0f}% of listings up to £10k and "
+                 f"{hybrid.iloc[-1]:.0f}% over £20k", pad=28)
     subtitle(ax, f"Fuel type share by listed price, {len(df):,} Toyotas registered 2013 to 2020")
     fuel_legend(ax, FUEL_ORDER, loc="lower right", bbox_to_anchor=(1.0, 1.0), fontsize=9)
     fig.tight_layout()
@@ -214,7 +218,9 @@ def breakeven(df, out):
     ax.tick_params(axis="y", length=0)
     ax.spines["left"].set_visible(False)
     ax.set_xlabel("Miles until fuel and tax savings cover the hybrid price premium")
-    ax.set_title("Within the same model, a hybrid pays back in 45k to 107k miles", pad=28)
+    same_model = rows.miles.iloc[1:]
+    ax.set_title(f"Within the same model, a hybrid pays back in {same_model.min() / 1000:.0f}k "
+                 f"to {same_model.max() / 1000:.0f}k miles", pad=28)
     subtitle(ax, f"Hybrid vs petrol of the same model, petrol at £{PETROL_PRICE_PER_LITER:.2f}/l, "
                  "manufacturer mpg, resale value ignored")
     fig.tight_layout()
