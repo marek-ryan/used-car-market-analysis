@@ -12,8 +12,8 @@ from matplotlib.patches import Patch
 from scipy.stats import gaussian_kde
 
 YEAR_FILTER = 2013
-PETROL_PRICE_PER_LITRE = 1.45
-LITRES_PER_GALLON = 4.546
+PETROL_PRICE_PER_LITER = 1.45
+LITERS_PER_GALLON = 4.546
 ANNUAL_MILEAGE = 12000
 SHARED_MODELS = ["Yaris", "Corolla", "C-HR", "Auris", "RAV4"]
 
@@ -59,7 +59,7 @@ def load(path):
 
 
 def fuel_cost_per_mile(mpg):
-    return LITRES_PER_GALLON * PETROL_PRICE_PER_LITRE / mpg
+    return LITERS_PER_GALLON * PETROL_PRICE_PER_LITER / mpg
 
 
 def breakeven_miles(hybrid, petrol):
@@ -215,7 +215,7 @@ def breakeven(df, out):
     ax.spines["left"].set_visible(False)
     ax.set_xlabel("Miles until fuel and tax savings cover the hybrid price premium")
     ax.set_title("Within the same model, a hybrid pays back in 45k to 107k miles", pad=28)
-    subtitle(ax, f"Hybrid vs petrol of the same model, petrol at £{PETROL_PRICE_PER_LITRE:.2f}/l, "
+    subtitle(ax, f"Hybrid vs petrol of the same model, petrol at £{PETROL_PRICE_PER_LITER:.2f}/l, "
                  "manufacturer mpg, resale value ignored")
     fig.tight_layout()
     fig.savefig(out / "breakeven.png")
