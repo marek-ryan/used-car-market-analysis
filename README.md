@@ -40,8 +40,9 @@ I built this as the practical case study in a data science course, then went bac
 - On fleet averages, no. The £7,316 premium takes 251,644 miles of fuel and tax savings to recover, 21 years at 12,000 miles a year. At £2.00/l petrol it is still 188,951 miles.
 - That result is mostly model mix. Almost half the petrol listings (1,865 of 3,938) are Aygos at £7,938 on average, with no hybrid version to compare against.
 - Within the same model the premium is £1,894 to £5,153. Yaris pays back in 44,932 miles (3.7 years) and Corolla in 63,744 (5.3 years), while RAV4 is slowest at 106,832.
-- Same model is not the same car. The Yaris hybrids here are older (mean registration 2016.4 vs 2017.2) and have more miles (23,731 vs 18,347), so a true like-for-like Yaris premium is probably above £1,894.
+- Same model is not the same car. The Yaris hybrids here are older (mean registration 2016.4 vs 2017.2) and have more miles (23,731 vs 18,347), so a true like-for-like Yaris premium is probably above £1,894. RAV4 and Corolla have only 51 and 74 petrol listings.
 - The cost model uses manufacturer mpg and ignores resale value, insurance and servicing, so read these as a rough guide.
+- 11 listings have impossible mpg (2.8 to 6.0): 10 Hilux diesels and one C-HR petrol. They are kept. Dropping them moves C-HR payback from 80,694 to 82,130 miles.
 
 ### Depreciation
 
@@ -67,7 +68,7 @@ Linear fit of price on mileage.
 
 `Analysis.ipynb` runs top to bottom.
 
-- Validation: checks missing values, category levels and zero engine sizes, then drops the 6 rows with `engineSize` 0 and the 212 registrations before 2013 (3.1%), leaving 6,520.
+- Validation: checks missing values, category levels, engine sizes and mpg, then drops the 6 rows with `engineSize` 0 and the 212 registrations before 2013 (3.1%), leaving 6,520. The 11 rows with mpg under 10 stay in.
 - Tests: Shapiro-Wilk on 500-row samples rejects normality for price, mpg, tax and mileage, so hybrid vs petrol comparisons use Mann-Whitney U. Chi-square tests transmission against fuel type.
 - Cost model: fuel cost per mile is `4.546 * 1.45 / mpg` (liters per gallon times £ per liter), road tax is spread over 12,000 miles a year and break-even is `price premium / (fuel saving + tax saving per mile)`.
 - Depreciation: `scipy.stats.linregress` of price on mileage, per fuel type and per model.
@@ -84,7 +85,7 @@ python generate_figures.py
 jupyter notebook Analysis.ipynb
 ```
 
-Tested on Python 3.13 with pandas 3.0.
+Needs Python 3.12 or newer. Tested on 3.13 with pandas 3.1; `generate_figures.py` also runs on 3.12 and 3.14.
 
 ## Data
 
