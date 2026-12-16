@@ -1,6 +1,6 @@
 # Used Car Market Analysis
 
-How hybrid sales differ from petrol across 6,738 UK used Toyota listings, and how long a hybrid takes to pay back its price premium. At 12,000 miles a year that is 21 years on fleet averages, but 3.7 for a Yaris hybrid against a Yaris petrol.
+This project compares hybrid and petrol cars across 6,738 UK used Toyota listings and works out how long a hybrid takes to pay back its price premium. At 12,000 miles a year that is 21 years on the fleet average (all models averaged together), but 3.7 years for a Yaris hybrid against a Yaris petrol.
 
 ![Hybrid price premium and years to pay it back, by model and fleet average](images/breakeven.png)
 
@@ -8,7 +8,7 @@ How hybrid sales differ from petrol across 6,738 UK used Toyota listings, and ho
 
 - Hybrids sit at the top of the market: 4% of listings up to £10k, 77% over £20k.
 - Within one model a hybrid pays back its premium in 3.7 to 8.9 years, not the 21 the fleet average suggests.
-- The fleet gap is mostly model mix. Almost half the petrol listings are Aygos, which have no hybrid.
+- The fleet average figure is mostly down to model mix. Almost half the petrol listings are Aygos, which have no hybrid.
 
 ## The brief
 
@@ -52,9 +52,9 @@ The brief and dataset come from a data science course case study. I later added 
 
 ### Does a hybrid pay for itself?
 
-- On fleet averages, no: 21 years. That figure mostly reflects the cheap Aygos on the petrol side.
+- On the fleet average, no: 21 years. That figure mostly reflects the cheap Aygos on the petrol side.
 - Within one model it pays back in 3.7 to 8.9 years (chart at the top), Yaris fastest and RAV4 slowest.
-- Same model is not the same car. The Yaris hybrids are older with more miles, so the true premium is likely higher.
+- Even within one model the cars differ. The Yaris hybrids are older with more miles, so the true premium is likely higher.
 - Costs use manufacturer mpg and ignore resale, insurance and servicing.
 
 ### Depreciation
@@ -68,11 +68,11 @@ The brief and dataset come from a data science course case study. I later added 
 ### Registration year and gearbox
 
 - Hybrid share by registration year runs 24% to 39%, no trend. Registration is not sale year, so it says nothing about adoption.
-- Hybrids are 99.8% automatic, petrol 84.6% manual. Gearbox and fuel type are nearly one variable.
+- Hybrids are 99.8% automatic, petrol 84.6% manual. So knowing the fuel type mostly tells you the gearbox.
 
 ## What I'd tell the dealer
 
-- Sell running costs model by model. A Yaris hybrid pays back in under four years.
+- Advertise the running-cost saving for each model. A Yaris hybrid pays back in under four years.
 - Source more hybrids up to £10k, where they are 117 of 2,812 listings.
 - Track hybrid share by price band: 31.0% overall, 4% at the bottom.
 
@@ -97,7 +97,7 @@ python generate_figures.py
 jupyter notebook Analysis.ipynb
 ```
 
-Needs Python 3.12 or newer. Tested on 3.13 with pandas 3.1; `generate_figures.py` also runs on 3.12 and 3.14.
+Needs Python 3.12 or newer.
 
 ## Data
 
